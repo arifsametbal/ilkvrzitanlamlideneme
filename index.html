@@ -13,7 +13,7 @@
     <a-scene webxr="optionalFeatures: hit-test, local-floor">
         
         <a-assets>
-            <!-- Font yüklemesini kaldırarak varsayılan ve güvenli fonta döndük -->
+            <!-- Varlıklar buraya eklenebilir -->
         </a-assets>
 
         <!-- Çevre: Arches teması -->
@@ -23,15 +23,17 @@
         <a-entity id="rig" position="0 0 0">
             <a-entity id="camera" camera look-controls position="0 1.6 0">
                 <!-- Bakış Kürsörü (Gözlükler için) -->
-                <a-entity cursor="fuse: true; fuseTimeout: 1000"
+                <!-- Raycaster artık .clickable sınıfına sahip olan her şeye çarpar -->
+                <a-entity id="main-cursor" 
+                          cursor="fuse: true; fuseTimeout: 1000"
                           position="0 0 -1"
                           geometry="primitive: ring; radiusInner: 0.02; radiusOuter: 0.03"
                           material="color: #FFD700; shader: flat"
-                          raycaster="objects: .clickable">
-                    <a-animation begin="fusing" easing="ease-in" attribute="scale"
-                                 fill="forwards" from="1 1 1" to="0.1 0.1 0.1" dur="1000"></a-animation>
-                    <a-animation begin="mouseleave" easing="ease-in" attribute="scale"
-                                 fill="backwards" to="1 1 1" dur="100"></a-animation>
+                          raycaster="objects: .clickable"
+                          animation__fusing="property: scale; from: 1 1 1; to: 0.1 0.1 0.1; dur: 1000; startEvents: fusing"
+                          animation__mouseleave="property: scale; to: 1 1 1; dur: 100; startEvents: mouseleave"
+                          animation__hit="property: material.color; to: #2ecc71; startEvents: mouseenter; dur: 200"
+                          animation__hitreset="property: material.color; to: #FFD700; startEvents: mouseleave; dur: 200">
                 </a-entity>
             </a-entity>
 
@@ -41,22 +43,27 @@
         </a-entity>
 
         <!-- ============================================================ -->
-        <!-- GİRİŞ ANİMASYONU VE EKRANI -->
+        <!-- GİRİŞ EKRANI -->
         <!-- ============================================================ -->
         <a-entity id="intro-container" position="0 1.6 -3" visible="true">
             <a-plane width="5" height="3" color="#1a1a1a" opacity="0.9" position="0 0 -0.05"></a-plane>
             
             <a-entity id="intro-text-group">
-                <a-text value="ARIF SAMET BAL" align="center" position="0 0.8 0" width="8" color="#FFD700"
-                        animation="property: opacity; from: 0; to: 1; dur: 2000; easing: easeInOutQuad"></a-text>
-                
-                <a-text value="ZIT ANLAMLI KELIMELER\nOYUNUNA HOS GELDINIZ" align="center" position="0 0 0" width="6" color="#ffffff"
-                        animation="property: opacity; from: 0; to: 1; dur: 3000; easing: easeInOutQuad; delay: 500"></a-text>
+                <a-text value="ARIF SAMET BAL" align="center" position="0 0.8 0" width="8" color="#FFD700"></a-text>
+                <a-text value="ZIT ANLAMLI KELIMELER\nOYUNUNA HOS GELDINIZ" align="center" position="0 0 0" width="6" color="#ffffff"></a-text>
             </a-entity>
 
-            <!-- Başlat Butonu -->
-            <a-entity id="start-button" class="clickable" position="0 -0.8 0.1" onclick="startGame()">
-                <a-box width="1.6" height="0.6" depth="0.1" color="#2ecc71">
+            <!-- Başlat Butonu: class="clickable" ve onclick box üzerinde -->
+            <a-entity id="start-button-wrap" position="0 -0.8 0.1">
+                <a-box id="start-box" 
+                       class="clickable" 
+                       width="1.6" 
+                       height="0.6" 
+                       depth="0.1" 
+                       color="#2ecc71"
+                       onclick="startGame()"
+                       animation__hover="property: scale; to: 1.1 1.1 1.1; dur: 200; startEvents: mouseenter"
+                       animation__leave="property: scale; to: 1 1 1; dur: 200; startEvents: mouseleave">
                     <a-text value="BASLA" align="center" position="0 0 0.06" width="5" color="#ffffff"></a-text>
                 </a-box>
             </a-entity>
@@ -66,28 +73,26 @@
         <!-- OYUN ALANI -->
         <!-- ============================================================ -->
         <a-entity id="game-ui" position="0 -15 0" visible="false">
-            <!-- Ana Kelime Panosu -->
             <a-entity id="main-panel" position="0 2.8 -4">
                 <a-box width="4" height="1.4" depth="0.1" color="#2c3e50" opacity="0.9"></a-box>
                 <a-text id="question-text" value="AK" align="center" position="0 0.2 0.1" width="10" color="#ecf0f1"></a-text>
                 <a-text value="Zit Anlamlisini Bul" align="center" position="0 -0.4 0.1" width="4" color="#bdc3c7"></a-text>
             </a-entity>
 
-            <!-- Seçenek 1 -->
-            <a-entity id="option1-container" class="clickable" position="-2.2 1.2 -3.5" onclick="checkAnswer(this)">
-                <a-box id="box1" color="#e67e22" depth="0.3" height="0.9" width="2">
+            <!-- Seçenek 1: clickable sınıfı box üzerinde -->
+            <a-entity id="option1-wrap" position="-2.2 1.2 -3.5">
+                <a-box id="box1" class="clickable" color="#e67e22" depth="0.3" height="0.9" width="2" onclick="checkAnswer(this)">
                     <a-text id="text1" value="KARA" align="center" position="0 0 0.2" width="6"></a-text>
                 </a-box>
             </a-entity>
 
-            <!-- Seçenek 2 -->
-            <a-entity id="option2-container" class="clickable" position="2.2 1.2 -3.5" onclick="checkAnswer(this)">
-                <a-box id="box2" color="#e67e22" depth="0.3" height="0.9" width="2">
+            <!-- Seçenek 2: clickable sınıfı box üzerinde -->
+            <a-entity id="option2-wrap" position="2.2 1.2 -3.5">
+                <a-box id="box2" class="clickable" color="#e67e22" depth="0.3" height="0.9" width="2" onclick="checkAnswer(this)">
                     <a-text id="text2" value="BEYAZ" align="center" position="0 0 0.2" width="6"></a-text>
                 </a-box>
             </a-entity>
 
-            <!-- Geri Bildirim ve Puan -->
             <a-entity position="0 0.2 -3">
                 <a-text id="feedback" value="Secimini Yap!" align="center" color="#ffffff" width="5"></a-text>
                 <a-text id="score-text" value="Puan: 0" position="0 -0.6 0" align="center" color="#FFD700" width="6"></a-text>
@@ -115,17 +120,22 @@
             const intro = document.querySelector('#intro-container');
             const game = document.querySelector('#game-ui');
 
-            intro.setAttribute('animation', 'property: position; to: 0 15 -3; dur: 1500; easing: easeInBack');
+            // Görsel onay: Buton rengini anlık değiştir
+            document.querySelector('#start-box').setAttribute('color', '#3498db');
+
+            // Animasyonla sahneyi değiştir
+            intro.setAttribute('animation', 'property: position; to: 0 15 -3; dur: 1000; easing: easeInBack');
             
             setTimeout(() => {
                 intro.setAttribute('visible', 'false');
                 game.setAttribute('visible', 'true');
                 game.setAttribute('position', '0 0 0');
                 updateLevelUI();
-            }, 1500);
+            }, 1000);
         }
 
         function checkAnswer(el) {
+            // el artık doğrudan a-box elemanı
             const selectedText = el.querySelector('a-text').getAttribute('value').toUpperCase();
             const correctAnswer = questions[currentLevel].a.toUpperCase();
             const feedback = document.querySelector('#feedback');
@@ -135,19 +145,19 @@
                 score += 10;
                 feedback.setAttribute('value', "HARIKA! +10 PUAN");
                 feedback.setAttribute('color', "#2ecc71");
-                el.querySelector('a-box').setAttribute('color', "#2ecc71");
+                el.setAttribute('color', "#2ecc71");
                 
                 setTimeout(() => {
-                    el.querySelector('a-box').setAttribute('color', "#e67e22");
+                    el.setAttribute('color', "#e67e22");
                     nextLevel();
-                }, 1500);
+                }, 1200);
             } else {
                 feedback.setAttribute('value', "TEKRAR DENE :(");
                 feedback.setAttribute('color', "#e74c3c");
-                el.querySelector('a-box').setAttribute('color', "#e74c3c");
+                el.setAttribute('color', "#e74c3c");
                 
                 setTimeout(() => {
-                    el.querySelector('a-box').setAttribute('color', "#e67e22");
+                    el.setAttribute('color', "#e67e22");
                 }, 800);
             }
             scoreDisplay.setAttribute('value', "Puan: " + score);
@@ -158,8 +168,8 @@
             if (currentLevel >= questions.length) {
                 document.querySelector('#question-text').setAttribute('value', "OYUN BITTI!");
                 document.querySelector('#feedback').setAttribute('value', "Toplam Puan: " + score);
-                document.querySelector('#option1-container').setAttribute('visible', 'false');
-                document.querySelector('#option2-container').setAttribute('visible', 'false');
+                document.querySelector('#option1-wrap').setAttribute('visible', 'false');
+                document.querySelector('#option2-wrap').setAttribute('visible', 'false');
                 return;
             }
             updateLevelUI();
