@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Zıt Anlamlı Kelimeler - VR Eğitim (Quest 3 Uyumlu)</title>
+    <!-- A-Frame: VR dünyasını kuran ana kütüphane -->
+    <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+    <!-- Environment: Hazır dünyalar oluşturur -->
+    <script src="https://unpkg.com/aframe-environment-component@1.3.1/dist/aframe-environment-component.min.js"></script>
+</head>
+<body>
+
+    <a-scene webxr="optionalFeatures: hit-test, local-floor">
+        
+        <a-assets>
+            <!-- Font yüklemesini kaldırarak varsayılan ve güvenli fonta döndük -->
+        </a-assets>
+
+        <!-- Çevre: Arches teması -->
+        <a-entity environment="preset: arches; skyType: gradient; lighting: point"></a-entity>
+
+        <!-- Kamera ve Kontrolcü Sistemi -->
+        <a-entity id="rig" position="0 0 0">
+            <a-entity id="camera" camera look-controls position="0 1.6 0">
+                <!-- Bakış Kürsörü (Gözlükler için) -->
+                <a-entity cursor="fuse: true; fuseTimeout: 1000"
+                          position="0 0 -1"
+                          geometry="primitive: ring; radiusInner: 0.02; radiusOuter: 0.03"
+                          material="color: #FFD700; shader: flat"
+                          raycaster="objects: .clickable">
+                    <a-animation begin="fusing" easing="ease-in" attribute="scale"
+                                 fill="forwards" from="1 1 1" to="0.1 0.1 0.1" dur="1000"></a-animation>
+                    <a-animation begin="mouseleave" easing="ease-in" attribute="scale"
+                                 fill="backwards" to="1 1 1" dur="100"></a-animation>
+                </a-entity>
+            </a-entity>
+
+            <!-- Quest 3 Kontrolcüleri (Lazer Işını) -->
+            <a-entity laser-controls="hand: left" raycaster="objects: .clickable; far: 10"></a-entity>
+            <a-entity laser-controls="hand: right" raycaster="objects: .clickable; far: 10"></a-entity>
+        </a-entity>
+
+        <!-- ============================================================ -->
+        <!-- GİRİŞ ANİMASYONU VE EKRANI -->
+        <!-- ============================================================ -->
+        <a-entity id="intro-container" position="0 1.6 -3" visible="true">
+            <a-plane width="5" height="3" color="#1a1a1a" opacity="0.9" position="0 0 -0.05"></a-plane>
+            
+            <a-entity id="intro-text-group">
+                <a-text value="ARIF SAMET BAL" align="center" position="0 0.8 0" width="8" color="#FFD700"
+                        animation="property: opacity; from: 0; to: 1; dur: 2000; easing: easeInOutQuad"></a-text>
+                
+                <a-text value="ZIT ANLAMLI KELIMELER\nOYUNUNA HOS GELDINIZ" align="center" position="0 0 0" width="6" color="#ffffff"
+                        animation="property: opacity; from: 0; to: 1; dur: 3000; easing: easeInOutQuad; delay: 500"></a-text>
+            </a-entity>
+
+            <!-- Başlat Butonu -->
+            <a-entity id="start-button" class="clickable" position="0 -0.8 0.1" onclick="startGame()">
+                <a-box width="1.6" height="0.6" depth="0.1" color="#2ecc71">
+                    <a-text value="BASLA" align="center" position="0 0 0.06" width="5" color="#ffffff"></a-text>
+                </a-box>
+            </a-entity>
+        </a-entity>
+
+        <!-- ============================================================ -->
+        <!-- OYUN ALANI -->
+        <!-- ============================================================ -->
+        <a-entity id="game-ui" position="0 -15 0" visible="false">
+            <!-- Ana Kelime Panosu -->
+            <a-entity id="main-panel" position="0 2.8 -4">
+                <a-box width="4" height="1.4" depth="0.1" color="#2c3e50" opacity="0.9"></a-box>
+                <a-text id="question-text" value="AK" align="center" position="0 0.2 0.1" width="10" color="#ecf0f1"></a-text>
+                <a-text value="Zit Anlamlisini Bul" align="center" position="0 -0.4 0.1" width="4" color="#bdc3c7"></a-text>
+            </a-entity>
+
+            <!-- Seçenek 1 -->
+            <a-entity id="option1-container" class="clickable" position="-2.2 1.2 -3.5" onclick="checkAnswer(this)">
+                <a-box id="box1" color="#e67e22" depth="0.3" height="0.9" width="2">
+                    <a-text id="text1" value="KARA" align="center" position="0 0 0.2" width="6"></a-text>
+                </a-box>
+            </a-entity>
+
+            <!-- Seçenek 2 -->
+            <a-entity id="option2-container" class="clickable" position="2.2 1.2 -3.5" onclick="checkAnswer(this)">
+                <a-box id="box2" color="#e67e22" depth="0.3" height="0.9" width="2">
+                    <a-text id="text2" value="BEYAZ" align="center" position="0 0 0.2" width="6"></a-text>
+                </a-box>
+            </a-entity>
+
+            <!-- Geri Bildirim ve Puan -->
+            <a-entity position="0 0.2 -3">
+                <a-text id="feedback" value="Secimini Yap!" align="center" color="#ffffff" width="5"></a-text>
+                <a-text id="score-text" value="Puan: 0" position="0 -0.6 0" align="center" color="#FFD700" width="6"></a-text>
+            </a-entity>
+        </a-entity>
+
+    </a-scene>
+
+    <script>
+        const questions = [
+            { q: "AK", a: "KARA", d: "BEYAZ" },
+            { q: "UZUN", a: "KISA", d: "GENIS" },
+            { q: "YASLI", a: "GENC", d: "ESKI" },
+            { q: "ACIK", a: "KAPALI", d: "SOGUK" },
+            { q: "TAZE", a: "BAYAT", d: "YENI" },
+            { q: "SAVAS", a: "BARIS", d: "DOVUS" },
+            { q: "GUZEL", a: "CIRKIN", d: "IYI" },
+            { q: "SISMAN", a: "ZAYIF", d: "KISA" }
+        ];
+
+        let currentLevel = 0;
+        let score = 0;
+
+        function startGame() {
+            const intro = document.querySelector('#intro-container');
+            const game = document.querySelector('#game-ui');
+
+            intro.setAttribute('animation', 'property: position; to: 0 15 -3; dur: 1500; easing: easeInBack');
+            
+            setTimeout(() => {
+                intro.setAttribute('visible', 'false');
+                game.setAttribute('visible', 'true');
+                game.setAttribute('position', '0 0 0');
+                updateLevelUI();
+            }, 1500);
+        }
+
+        function checkAnswer(el) {
+            const selectedText = el.querySelector('a-text').getAttribute('value').toUpperCase();
+            const correctAnswer = questions[currentLevel].a.toUpperCase();
+            const feedback = document.querySelector('#feedback');
+            const scoreDisplay = document.querySelector('#score-text');
+
+            if (selectedText === correctAnswer) {
+                score += 10;
+                feedback.setAttribute('value', "HARIKA! +10 PUAN");
+                feedback.setAttribute('color', "#2ecc71");
+                el.querySelector('a-box').setAttribute('color', "#2ecc71");
+                
+                setTimeout(() => {
+                    el.querySelector('a-box').setAttribute('color', "#e67e22");
+                    nextLevel();
+                }, 1500);
+            } else {
+                feedback.setAttribute('value', "TEKRAR DENE :(");
+                feedback.setAttribute('color', "#e74c3c");
+                el.querySelector('a-box').setAttribute('color', "#e74c3c");
+                
+                setTimeout(() => {
+                    el.querySelector('a-box').setAttribute('color', "#e67e22");
+                }, 800);
+            }
+            scoreDisplay.setAttribute('value', "Puan: " + score);
+        }
+
+        function nextLevel() {
+            currentLevel++;
+            if (currentLevel >= questions.length) {
+                document.querySelector('#question-text').setAttribute('value', "OYUN BITTI!");
+                document.querySelector('#feedback').setAttribute('value', "Toplam Puan: " + score);
+                document.querySelector('#option1-container').setAttribute('visible', 'false');
+                document.querySelector('#option2-container').setAttribute('visible', 'false');
+                return;
+            }
+            updateLevelUI();
+        }
+
+        function updateLevelUI() {
+            const data = questions[currentLevel];
+            document.querySelector('#question-text').setAttribute('value', data.q.toUpperCase());
+            
+            const isReverse = Math.random() > 0.5;
+            document.querySelector('#text1').setAttribute('value', isReverse ? data.a.toUpperCase() : data.d.toUpperCase());
+            document.querySelector('#text2').setAttribute('value', isReverse ? data.d.toUpperCase() : data.a.toUpperCase());
+            
+            const feedback = document.querySelector('#feedback');
+            feedback.setAttribute('value', "Siradaki Kelime...");
+            feedback.setAttribute('color', "#ffffff");
+        }
+    </script>
+</body>
+</html>
